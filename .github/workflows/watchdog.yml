@@ -1,0 +1,34 @@
+name: watchdog
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report, change nothing"
+        type: boolean
+        default: true
+      force_check:
+        description: "Check MELCloud even if the heartbeat is fresh"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency: watchdog
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet "python-melcloud>=0.1.3" aiohttp
+      - run: python watchdog.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MELCLOUD_EMAIL: ${{ secrets.MELCLOUD_EMAIL }}
+          MELCLOUD_PASSWORD: ${{ secrets.MELCLOUD_PASSWORD }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+          FORCE_CHECK: ${{ inputs.force_check && '1' || '' }}
